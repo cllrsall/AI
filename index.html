@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Sall AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+        /* ===== RESET ===== */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body {
+            height: 100%;
+            font-family: 'Space Grotesk', -apple-system, sans-serif;
+            color: #f2f0f7;
+            overflow: hidden;
+            background: #0a0715;
+        }
+
+        /* ===== BACKGROUND IMAGE ===== */
+        #bgImage {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            object-fit: cover;
+            z-index: 0;
+        }
+        .overlay-bg {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
+            z-index: 1;
+        }
+
+        /* ===== APP ===== */
+        #app {
+            position: relative;
+            z-index: 2;
+            height: 100vh;
+            max-width: 480px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            padding: 24px 20px 28px;
+        }
+
+        /* ===== TOPBAR ===== */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            flex-shrink: 0;
+        }
+        .icon-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 4px 16px rgba(0, 0, 0, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: rgba(242, 240, 247, 0.7);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .icon-btn:hover { background: rgba(255, 255, 255, 0.15); }
+
+        .brand-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 4px 16px rgba(0, 0, 0, 0.25);
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .beta-tag {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            color: rgba(242, 240, 247, 0.5);
+            background: rgba(255, 255, 255, 0.08);
+            padding: 2px 7px;
+            border-radius: 8px;
+        }
+        .topbar-right { display: flex; gap: 10px; }
+
+        /* ===== CHAT STAGE ===== */
+        .chat-stage {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            padding: 10px 4px 10px;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+        .chat-stage::-webkit-scrollbar { width: 3px; }
+        .chat-stage::-webkit-scrollbar-track { background: transparent; }
+        .chat-stage::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 10px; }
+
+        /* ===== BUBBLES ===== */
+        .bubble-row {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            animation: bubbleIn 0.35s ease;
+        }
+        .bubble-row.user { justify-content: flex-end; }
+        .bubble-row.assistant { justify-content: flex-start; }
+
+        .avatar-dot {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            margin-top: 2px;
+            background: conic-gradient(from 200deg, #4f7bff, #9b5cff, #ff5cb8, #4f7bff);
+            box-shadow: 0 0 14px rgba(155, 92, 255, 0.4);
+        }
+
+        .bubble {
+            max-width: 78%;
+            padding: 12px 16px;
+            border-radius: 16px;
+            font-size: 14.5px;
+            line-height: 1.5;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 6px 20px rgba(0, 0, 0, 0.25);
+            color: #f2f0f7;
+        }
+        .bubble-row.user .bubble {
+            background: linear-gradient(135deg, rgba(79, 123, 255, 0.35), rgba(155, 92, 255, 0.35));
+            border-color: rgba(255, 255, 255, 0.15);
+            border-bottom-right-radius: 6px;
+        }
+        .bubble-row.assistant .bubble {
+            border-bottom-left-radius: 6px;
+        }
+
+        /* ===== TYPING ===== */
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 12px 18px;
+            border-radius: 16px;
+            border-bottom-left-radius: 6px;
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 6px 20px rgba(0, 0, 0, 0.25);
+            align-self: flex-start;
+            margin-bottom: 4px;
+        }
+        .typing-indicator span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            display: inline-block;
+            animation: dotPulse 1.4s infinite;
+        }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes dotPulse {
+            0%,60%,100% { transform: translateY(0); background: rgba(255, 255, 255, 0.2); }
+            30% { transform: translateY(-6px); background: #9b5cff; }
+        }
+
+        /* ===== INPUT BAR ===== */
+        .chat-input {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 10px 10px 18px;
+            border-radius: 24px;
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.3);
+            margin-top: 8px;
+            flex-shrink: 0;
+        }
+        .chat-input input {
+            flex: 1;
+            background: none;
+            border: none;
+            outline: none;
+            font-family: inherit;
+            font-size: 14px;
+            color: #f2f0f7;
+        }
+        .chat-input input::placeholder { color: rgba(242, 240, 247, 0.35); }
+        .input-icon-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: rgba(242, 240, 247, 0.6);
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .input-icon-btn:hover { background: rgba(255, 255, 255, 0.12); }
+        .input-icon-btn.send {
+            background: linear-gradient(135deg, #4f7bff, #4f7bff);
+            color: #fff;
+            border: none;
+        }
+        .input-icon-btn.send:hover { opacity: 0.90; }
+
+        /* ===== LOADER ===== */
+        #loader {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 28px;
+            background: rgba(10, 7, 21, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            transition: opacity 0.7s ease, visibility 0.7s ease;
+        }
+        #loader.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+        .loader-logo { font-size: 22px; font-weight: 600; letter-spacing: 0.5px; }
+        .loader-bar-track {
+            width: 220px;
+            height: 3px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+        }
+        .loader-bar-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 4px;
+            background: linear-gradient(90deg, #4f7bff, #9b5cff, #ff5cb8);
+            animation: fillBar 2.4s ease forwards;
+        }
+        @keyframes fillBar { 0% { width: 0%; } 100% { width: 100%; } }
+        .loader-status { font-size: 13px; color: rgba(242, 240, 247, 0.4); letter-spacing: 0.3px; }
+
+        /* ===== SIDEBAR ===== */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(2px);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.4s ease, visibility 0.4s ease;
+            z-index: 40;
+        }
+        .overlay.show { opacity: 1; visibility: visible; }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 78%;
+            max-width: 300px;
+            background: rgba(15, 10, 30, 0.65);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.5);
+            z-index: 45;
+            padding: 24px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+            transform: translateX(-100%);
+            transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .sidebar.show { transform: translateX(0); }
+
+        .sidebar-header { display: flex; align-items: center; justify-content: space-between; }
+        .sidebar-title { font-size: 15px; font-weight: 600; }
+
+        .new-chat-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 11px 14px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            font-size: 14px;
+            color: #f2f0f7;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .new-chat-btn:hover { background: rgba(255, 255, 255, 0.14); }
+
+        .sidebar-body {
+            position: relative;
+            flex: 1;
+            overflow: hidden;
+        }
+        .sidebar-menu,
+        .sidebar-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        .sidebar-panel {
+            position: absolute;
+            inset: 0;
+            gap: 18px;
+            opacity: 0;
+            transform: translateX(12px);
+            pointer-events: none;
+        }
+        .sidebar-panel.active {
+            opacity: 1;
+            transform: translateX(0);
+            pointer-events: auto;
+        }
+        .sidebar-menu.hidden {
+            opacity: 0;
+            transform: translateX(-12px);
+            pointer-events: none;
+            position: absolute;
+            inset: 0;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 11px 12px;
+            border-radius: 12px;
+            font-size: 14px;
+            color: rgba(242, 240, 247, 0.6);
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+        }
+        .nav-item:hover { background: rgba(255, 255, 255, 0.08);
+            color: #f2f0f7; }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .back-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: rgba(242, 240, 247, 0.6);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .back-btn:hover { background: rgba(255, 255, 255, 0.14); }
+        .panel-title { font-size: 15px; font-weight: 600; }
+        .panel-text { font-size: 13.5px; line-height: 1.7; color: rgba(242, 240, 247, 0.7); }
+        .panel-text b { color: #f2f0f7; font-weight: 500; }
+
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .field-label { font-size: 12px; color: rgba(242, 240, 247, 0.4); }
+        .field-input {
+            padding: 10px 14px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            font-family: inherit;
+            font-size: 14px;
+            color: #f2f0f7;
+            outline: none;
+        }
+        .field-input:focus { border-color: rgba(155, 92, 255, 0.5); }
+
+        .setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 14px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .setting-label { font-size: 13.5px; color: #f2f0f7; }
+        .setting-sub { font-size: 11.5px; color: rgba(242, 240, 247, 0.4);
+            margin-top: 2px; }
+
+        .switch {
+            position: relative;
+            width: 40px;
+            height: 22px;
+            flex-shrink: 0;
+        }
+        .switch input { opacity: 0;
+            width: 0;
+            height: 0; }
+        .switch-track {
+            position: absolute;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 20px;
+            transition: background 0.25s ease;
+            cursor: pointer;
+        }
+        .switch-track::before {
+            content: "";
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            left: 3px;
+            top: 3px;
+            background: #fff;
+            border-radius: 50%;
+            transition: transform 0.25s ease;
+        }
+        .switch input:checked+.switch-track {
+            background: linear-gradient(135deg, #4f7bff, #9b5cff);
+        }
+        .switch input:checked+.switch-track::before { transform: translateX(18px); }
+
+        .slider-row {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .slider-row input[type="range"] { width: 100%;
+            accent-color: blue; }
+
+        .history-item {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            padding: 11px 13px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 13px;
+        }
+        .history-item .h-text { color: #f2f0f7; }
+        .history-item .h-time { color: rgba(242, 240, 247, 0.4);
+            font-size: 11px; }
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            overflow-y: auto;
+            max-height: 300px;
+        }
+        .history-empty {
+            font-size: 13px;
+            color: rgba(242, 240, 247, 0.4);
+            text-align: center;
+            padding: 30px 10px;
+        }
+
+        .confirm-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 60;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        .confirm-overlay.show { opacity: 1;
+            visibility: visible; }
+        .confirm-box {
+            width: 82%;
+            max-width: 300px;
+            padding: 22px 20px;
+            border-radius: 18px;
+            background: rgba(20, 14, 38, 0.75);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 20px 50px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            transform: scale(0.94);
+            transition: transform 0.3s ease;
+        }
+        .confirm-overlay.show .confirm-box { transform: scale(1); }
+        .confirm-title { font-size: 15px;
+            font-weight: 600; }
+        .confirm-text { font-size: 13px;
+            color: rgba(242, 240, 247, 0.7);
+            line-height: 1.5; }
+        .confirm-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 4px;
+        }
+        .confirm-btn {
+            flex: 1;
+            padding: 10px 0;
+            border-radius: 12px;
+            font-size: 13.5px;
+            font-family: inherit;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            cursor: pointer;
+            text-align: center;
+        }
+        .confirm-btn.cancel {
+            background: rgba(255, 255, 255, 0.08);
+            color: rgba(242, 240, 247, 0.6);
+        }
+        .confirm-btn.danger {
+            background: linear-gradient(135deg, #4f7bff, #4f7bff);
+            color: #fff;
+            border: none;
+        }
+
+        @keyframes bubbleIn {
+            from { opacity: 0;
+                transform: translateY(8px); }
+            to { opacity: 1;
+                transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== BACKGROUND IMAGE ===== -->
+    <img id="bgImage" src="Pin.jpg" alt="background" />
+    <div class="overlay-bg"></div>
+
+    <!-- ===== LOADER ===== -->
+    <div id="loader">
+        <div class="loader-logo">Sall AI</div>
+        <div class="loader-bar-track"><div class="loader-bar-fill"></div></div>
+        <div class="loader-status" id="loaderStatus">Menyiapkan asisten…</div>
+    </div>
+
+    <!-- ===== OVERLAY & SIDEBAR ===== -->
+    <div class="overlay" id="overlay"></div>
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-title">Sall AI</div>
+            <div class="icon-btn" id="closeSidebarBtn" style="width:32px;height:32px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </div>
+        </div>
+        <div class="new-chat-btn" id="newChatBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Percakapan baru</span>
+        </div>
+        <div class="sidebar-body">
+            <div class="sidebar-menu" id="viewMenu">
+                <div class="nav-item" data-view="about"><span>About</span></div>
+                <div class="nav-item" data-view="settings"><span>Settings</span></div>
+                <div class="nav-item" data-view="account"><span>Account</span></div>
+                <div class="nav-item" data-view="history"><span>History</span></div>
+            </div>
+            <div class="sidebar-panel" data-panel="about">
+                <div class="panel-header"><div class="back-btn" data-back>←</div><div class="panel-title">About</div></div>
+                <div class="panel-text"><b>Sall AI</b> – asisten percakapan pribadi.<br>Versi 1.3 BETA</div>
+            </div>
+            <div class="sidebar-panel" data-panel="settings">
+                <div class="panel-header"><div class="back-btn" data-back>←</div><div class="panel-title">Settings</div></div>
+                <div class="setting-row">
+                    <div><div class="setting-label">Animasi</div><div class="setting-sub">Transisi & efek gerak</div></div>
+                    <label class="switch"><input type="checkbox" id="animToggle" checked><span class="switch-track"></span></label>
+                </div>
+                <div class="setting-row">
+                    <div><div class="setting-label">Suara</div><div class="setting-sub">Bunyi saat kirim</div></div>
+                    <label class="switch"><input type="checkbox" id="soundToggle" checked><span class="switch-track"></span></label>
+                </div>
+                <div class="slider-row">
+                    <div class="setting-label">Intensitas glass</div>
+                    <input type="range" id="glassSlider" min="4" max="36" value="20">
+                </div>
+            </div>
+            <div class="sidebar-panel" data-panel="account">
+                <div class="panel-header"><div class="back-btn" data-back>←</div><div class="panel-title">Account</div></div>
+                <div class="field-group"><div class="field-label">Nama</div><input type="text" class="field-input" id="accName" placeholder="Nama kamu"></div>
+                <div class="field-group"><div class="field-label">Email</div><input type="email" class="field-input" id="accEmail" placeholder="nama@email.com"></div>
+            </div>
+            <div class="sidebar-panel" data-panel="history">
+                <div class="panel-header"><div class="back-btn" data-back>←</div><div class="panel-title">History</div></div>
+                <div class="history-list" id="historyList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== APP ===== -->
+    <div id="app">
+        <div class="topbar">
+            <div class="icon-btn" id="hamburgerBtn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+            </div>
+            <div class="brand-pill">
+                <span>Sall AI 1.3</span>
+                <span class="beta-tag">BETA</span>
+            </div>
+            <div class="topbar-right">
+                <div class="icon-btn" id="resetBtn">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- CHAT STAGE -->
+        <div class="chat-stage" id="chatStage"></div>
+
+        <!-- INPUT BAR -->
+        <div class="chat-input">
+            <input type="text" id="messageInput" placeholder="Tulis pesan…" autocomplete="off" />
+            <div class="input-icon-btn send" id="sendBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== CONFIRM MODAL ===== -->
+    <div class="confirm-overlay" id="confirmOverlay">
+        <div class="confirm-box">
+            <div class="confirm-title">Hapus semua percakapan?</div>
+            <div class="confirm-text">Tindakan ini akan menghapus seluruh chat dan riwayat. Tidak bisa dibatalkan.</div>
+            <div class="confirm-actions">
+                <div class="confirm-btn cancel" id="confirmCancel">Batal</div>
+                <div class="confirm-btn danger" id="confirmOk">Hapus</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== LOADER =====
+        const statuses = ["Menyiapkan asisten…", "Memuat model bahasa…", "Menghubungkan suara…", "Hampir siap…"];
+        const statusEl = document.getElementById('loaderStatus');
+        let idx = 0;
+        const statusInterval = setInterval(() => {
+            idx = (idx + 1) % statuses.length;
+            statusEl.textContent = statuses[idx];
+        }, 600);
+        setTimeout(() => {
+            clearInterval(statusInterval);
+            document.getElementById('loader').classList.add('hide');
+        }, 2500);
+
+        // ===== SIDEBAR =====
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('overlay');
+        const hamburgerBtn = document.getElementById('hamburgerBtn');
+        const closeSidebarBtn = document.getElementById('closeSidebarBtn');
+        const newChatBtn = document.getElementById('newChatBtn');
+        const viewMenu = document.getElementById('viewMenu');
+        const panels = document.querySelectorAll('.sidebar-panel');
+
+        function openSidebar() { sidebar.classList.add('show');
+            overlay.classList.add('show'); }
+
+        function closeSidebar() { sidebar.classList.remove('show');
+            overlay.classList.remove('show');
+            showMenu(); }
+
+        function showMenu() { viewMenu.classList.remove('hidden');
+            panels.forEach(p => p.classList.remove('active')); }
+
+        function showPanel(name) {
+            viewMenu.classList.add('hidden');
+            panels.forEach(p => p.classList.toggle('active', p.dataset.panel === name));
+            if (name === 'history') renderHistory();
+        }
+        hamburgerBtn.addEventListener('click', openSidebar);
+        closeSidebarBtn.addEventListener('click', closeSidebar);
+        overlay.addEventListener('click', closeSidebar);
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', () => showPanel(item.dataset.view));
+        });
+        document.querySelectorAll('[data-back]').forEach(btn => {
+            btn.addEventListener('click', showMenu);
+        });
+
+        // ===== SETTINGS =====
+        const animToggle = document.getElementById('animToggle');
+        const soundToggle = document.getElementById('soundToggle');
+        const glassSlider = document.getElementById('glassSlider');
+        let soundEnabled = true;
+        animToggle.addEventListener('change', () => {
+            document.documentElement.classList.toggle('no-anim', !animToggle.checked);
+        });
+        soundToggle.addEventListener('change', () => { soundEnabled = soundToggle.checked; });
+        glassSlider.addEventListener('input', () => {
+            document.documentElement.style.setProperty('--glass-blur', glassSlider.value + 'px');
+        });
+
+        // ===== ACCOUNT =====
+        const accName = document.getElementById('accName');
+        const sidebarTitle = document.querySelector('.sidebar-title');
+        accName.addEventListener('input', () => {
+            sidebarTitle.textContent = accName.value.trim() || 'Sall AI';
+        });
+
+        // ===== CHAT =====
+        const chatStage = document.getElementById('chatStage');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const historyList = document.getElementById('historyList');
+        const confirmOverlay = document.getElementById('confirmOverlay');
+        const confirmCancel = document.getElementById('confirmCancel');
+        const confirmOk = document.getElementById('confirmOk');
+        let historyData = [];
+
+        function playBeep() {
+            if (!soundEnabled) return;
+            try {
+                const ctx = new(window.AudioContext || window.webkitAudioContext)();
+                const o = ctx.createOscillator();
+                const g = ctx.createGain();
+                o.connect(g);
+                g.connect(ctx.destination);
+                o.frequency.value = 880;
+                g.gain.value = 0.05;
+                o.start();
+                o.stop(ctx.currentTime + 0.08);
+            } catch (e) {}
+        }
+
+        function addBubble(text, sender) {
+            const row = document.createElement('div');
+            row.className = 'bubble-row ' + sender;
+            if (sender === 'assistant') {
+                const avatar = document.createElement('div');
+                avatar.className = 'avatar-dot';
+                row.appendChild(avatar);
+            }
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            bubble.textContent = text;
+            row.appendChild(bubble);
+            chatStage.appendChild(row);
+            chatStage.scrollTop = chatStage.scrollHeight;
+        }
+
+        function showTyping() {
+            const div = document.createElement('div');
+            div.className = 'typing-indicator';
+            div.id = 'typingIndicator';
+            div.innerHTML = '<span></span><span></span><span></span>';
+            chatStage.appendChild(div);
+            chatStage.scrollTop = chatStage.scrollHeight;
+        }
+
+        function hideTyping() {
+            const el = document.getElementById('typingIndicator');
+            if (el) el.remove();
+        }
+
+        async function callAI(prompt) {
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt })
+                });
+                const data = await response.json();
+                return data.reply || 'Maaf, saya tidak bisa menjawab saat ini.';
+            } catch {
+                return 'Terjadi kesalahan koneksi. Coba lagi nanti.';
+            }
+        }
+
+        async function sendMessage() {
+            const val = messageInput.value.trim();
+            if (!val) return;
+            addBubble(val, 'user');
+            historyData.push({ text: val, time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) });
+            messageInput.value = '';
+            playBeep();
+            showTyping();
+            const reply = await callAI(val);
+            hideTyping();
+            addBubble(reply, 'assistant');
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        // ===== RESET =====
+        resetBtn.addEventListener('click', () => { confirmOverlay.classList.add('show'); });
+        confirmCancel.addEventListener('click', () => { confirmOverlay.classList.remove('show'); });
+        confirmOk.addEventListener('click', () => {
+            chatStage.innerHTML = '';
+            historyData = [];
+            renderHistory();
+            confirmOverlay.classList.remove('show');
+        });
+
+        // ===== NEW CHAT =====
+        newChatBtn.addEventListener('click', () => {
+            chatStage.innerHTML = '';
+            historyData = [];
+            renderHistory();
+            closeSidebar();
+        });
+
+        // ===== HISTORY =====
+        function renderHistory() {
+            historyList.innerHTML = '';
+            if (historyData.length === 0) {
+                historyList.innerHTML = '<div class="history-empty">Belum ada riwayat.</div>';
+                return;
+            }
+            historyData.slice().reverse().forEach(item => {
+                const el = document.createElement('div');
+                el.className = 'history-item';
+                el.innerHTML = `<div class="h-text">${item.text}</div><div class="h-time">${item.time}</div>`;
+                historyList.appendChild(el);
+            });
+        }
+    </script>
+</body>
+</html>
